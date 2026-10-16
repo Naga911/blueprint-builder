@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Activity,
   ArrowDownRight,
@@ -42,6 +43,7 @@ import {
   type DemoTrace,
   type PipelineStage,
 } from "@/lib/rag-studio-data";
+import { runRagQuery } from "@/lib/rag-query.functions";
 
 type View = "query-lab" | "evaluation" | "roadmap";
 
@@ -273,20 +275,30 @@ export function RagStudio() {
   const [trace, setTrace] = useState(initialTrace);
   const [query, setQuery] = useState("");
   const [running, setRunning] = useState(false);
+  const [queryError, setQueryError] = useState("");
   const [selectedStage, setSelectedStage] = useState("gate");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const executeQuery = useServerFn(runRagQuery);
 
-  const runQuery = (value: string) => {
+  const runQuery = async (value: string) => {
     const nextQuery = value.trim();
     if (!nextQuery || running) return;
+    if (nextQuery.length > 600) {
+      setQueryError("Keep the question under 600 characters.");
+      return;
+    }
     setRunning(true);
+    setQueryError("");
     setQuery(nextQuery);
-    window.setTimeout(() => {
-      const nextTrace = runDemoTrace(nextQuery);
+    try {
+      const nextTrace = await executeQuery({ data: { query: nextQuery } });
       setTrace(nextTrace);
       setSelectedStage(nextTrace.answerable ? "gate" : "gate");
+    } catch {
+      setQueryError("The sample query could not be completed. Please try again.");
+    } finally {
       setRunning(false);
-    }, 500);
+    }
   };
 
   const activeTabLabel = view === "query-lab" ? "Query lab" : view === "evaluation" ? "Evaluation" : "Roadmap";
@@ -328,6 +340,7 @@ export function RagStudio() {
             </div>
 
             {view === "query-lab" ? <>
+              <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] text-muted-foreground"><span className="rounded-sm border border-border px-1.5 py-0.5 font-medium">SAMPLE CORPUS</span><span>Simulated retrieval trace · production documents are not connected</span></div>
               <div className="border border-border bg-background">
                 <form onSubmit={(event) => { event.preventDefault(); runQuery(query); }} className="flex items-end gap-2 p-2.5 sm:gap-3 sm:p-3">
                   <div className="min-w-0 flex-1"><label htmlFor="rag-query" className="mb-1.5 block pl-1 text-[9px] font-medium text-muted-foreground">Ask the knowledge base</label><input id="rag-query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ask a question about your indexed documents…" className="h-9 w-full border-0 bg-transparent px-1 text-[12px] text-foreground outline-none placeholder:text-muted-foreground/75 focus:ring-0" /></div>
@@ -335,6 +348,7 @@ export function RagStudio() {
                 </form>
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-border bg-muted/20 px-3 py-2"><span className="mr-1 text-[9px] text-muted-foreground">Try</span>{starterQuestions.map((question, index) => <button key={question} type="button" onClick={() => runQuery(question)} disabled={running} className={`max-w-full truncate border border-border/80 bg-background px-2 py-1 text-[9px] text-muted-foreground hover:border-foreground/30 hover:text-foreground ${index > 0 ? "hidden md:block" : ""}`}>{question}</button>)}</div>
               </div>
+              {queryError ? <p role="alert" className="mt-2 text-[11px] text-destructive">{queryError}</p> : null}
               <div className="mt-5 grid min-w-0 grid-cols-1 items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_258px]">
                 <TraceView trace={trace} selectedStage={selectedStage} onSelectStage={setSelectedStage} />
                 <aside className="min-w-0 border-t border-border pt-4 2xl:border-l 2xl:border-t-0 2xl:pl-4 2xl:pt-0">
