@@ -11,4 +11,4 @@
 
 ## Application architecture
 - Keep the product as a TanStack Start application with route files under `src/routes/`; this preserves the repository's supported SSR and routing toolchain.
-- Keep the RAG studio UI and representative pipeline execution in focused client-safe modules under `src/components/` and `src/lib/`; this keeps the interactive sample usable without implying external provider execution.
+- Keep the RAG studio UI in `src/components/`, its typed app-side calls in `*.functions.ts`, and deterministic sample pipeline logic in client-safe `src/lib/` modules; this keeps the demo inspectable without implying live production retrieval.
