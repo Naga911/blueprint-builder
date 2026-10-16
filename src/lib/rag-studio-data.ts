@@ -131,8 +131,14 @@ export function runDemoTrace(query: string): DemoTrace {
   const result = formatQuestion(query);
   const stages: PipelineStage[] = baseStages.map((stage) => ({ ...stage }));
   if (!result.answerable) {
-    stages[5] = { ...stages[5], state: "attention", detail: "Insufficient answer coverage · abstain" };
-    stages[6] = { ...stages[6], state: "idle", detail: "Skipped · waiting for sufficient evidence", latency: 0 };
+    for (const [index, stage] of stages.entries()) {
+      if (stage.id === "gate") {
+        stages[index] = { ...stage, state: "attention", detail: "Insufficient answer coverage · abstain" };
+      }
+      if (stage.id === "generate") {
+        stages[index] = { ...stage, state: "idle", detail: "Skipped · waiting for sufficient evidence", latency: 0 };
+      }
+    }
   }
   return {
     query,
