@@ -120,19 +120,20 @@ function formatQuestion(query: string) {
   return {
     rewritten: `${query.trim()} — locate the most relevant policy, guide, and reference evidence`,
     answer: "The retrieved documents contain a few related passages, but they do not provide enough evidence to support a precise answer. The quality gate has flagged this result for review.",
-    sources: [policySources[2], accessSources[2]],
+    sources: [policySources[2], accessSources[2]].filter(
+      (source): source is RetrievedSource => source !== undefined,
+    ),
     answerable: false,
   };
 }
 
 export function runDemoTrace(query: string): DemoTrace {
   const result = formatQuestion(query);
-  const stages = baseStages.map((stage) => ({ ...stage }));
+  const stages: PipelineStage[] = baseStages.map((stage) => ({ ...stage }));
   if (!result.answerable) {
     stages[5] = { ...stages[5], state: "attention", detail: "Insufficient answer coverage · abstain" };
     stages[6] = { ...stages[6], state: "idle", detail: "Skipped · waiting for sufficient evidence", latency: 0 };
   }
-  const sourceScore = result.sources[0]?.score ?? 0;
   return {
     query,
     rewritten: result.rewritten,
