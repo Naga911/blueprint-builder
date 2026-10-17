@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { ragQuerySchema } from "@/lib/rag-query-schema";
 import { runDemoTrace } from "@/lib/rag-studio-data";
+
+describe("RAG query validation", () => {
+  it("accepts trimmed questions from 3 through 600 characters", () => {
+    expect(ragQuerySchema.parse({ query: " abc " }).query).toBe("abc");
+    expect(ragQuerySchema.parse({ query: "a".repeat(600) }).query).toHaveLength(600);
+  });
+
+  it("rejects questions shorter than 3 or longer than 600 characters", () => {
+    expect(ragQuerySchema.safeParse({ query: "ab" }).success).toBe(false);
+    expect(ragQuerySchema.safeParse({ query: "a".repeat(601) }).success).toBe(false);
+  });
+});
 
 describe("RAG demo trace", () => {
   it("returns cited evidence for a question covered by the sample corpus", () => {
