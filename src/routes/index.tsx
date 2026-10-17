@@ -8,13 +8,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Inspect retrieval traces, verify source evidence, and evaluate production RAG quality.",
+          "Explore a simulated RAG retrieval trace, inspect sample source evidence, and review representative evaluation metrics.",
       },
       { property: "og:title", content: "RAG Control Room | Vectorworks" },
       {
         property: "og:description",
         content:
-          "Inspect retrieval traces, verify source evidence, and evaluate production RAG quality.",
+          "Explore a simulated RAG retrieval trace, inspect sample source evidence, and review representative evaluation metrics.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

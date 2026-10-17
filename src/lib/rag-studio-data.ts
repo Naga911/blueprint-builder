@@ -181,9 +181,9 @@ function formatQuestion(query: string) {
     normalized.includes("weather")
   ) {
     return {
-      rewritten: `${query.trim()} — answerability check against the connected knowledge base`,
+      rewritten: `${query.trim()} — answerability check against the sample corpus`,
       answer:
-        "I couldn’t find enough evidence in the connected knowledge base to answer that reliably. The quality gate abstained rather than generating an unsupported response.",
+        "I couldn’t find enough evidence in the sample corpus to answer that reliably. The quality gate abstained rather than generating an unsupported response.",
       sources: [],
       answerable: false,
     };
@@ -253,7 +253,7 @@ export const evaluationMetrics = [
 
 export const recentEvaluations = [
   {
-    name: "Golden set · production",
+    name: "Sample golden set",
     cases: 248,
     score: "96.4%",
     state: "Passed",

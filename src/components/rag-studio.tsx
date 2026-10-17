@@ -414,7 +414,7 @@ function EvaluationView() {
           <div>
             <h2 className="text-[14px] font-semibold">Retrieval quality</h2>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Golden set · production baseline vs. candidate
+              Sample golden set · baseline vs. candidate
             </p>
           </div>
           <span className="text-[10px] text-muted-foreground">248 questions</span>
@@ -476,7 +476,7 @@ function EvaluationView() {
         <div className="mb-3">
           <h2 className="text-[14px] font-semibold">Regression gate</h2>
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Candidate changes compared against the production baseline.
+            Candidate changes compared against the sample baseline.
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -674,7 +674,7 @@ export function RagStudio() {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[11px] font-medium">Northstar AI</span>
               <span className="block truncate text-[9px] text-muted-foreground">
-                Production workspace
+                Sample workspace
               </span>
             </span>
             <ChevronDown className="size-3.5 text-muted-foreground" />
@@ -791,7 +791,7 @@ export function RagStudio() {
             <span className="hidden h-4 w-px bg-border sm:block" />
             <span className="hidden items-center gap-1.5 rounded-full bg-emerald-700/[0.06] px-2 py-1 text-[9px] font-medium text-emerald-800 dark:text-emerald-300 sm:inline-flex">
               <span className="size-1.5 rounded-full bg-emerald-600" />
-              Production
+              Sample
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -864,12 +864,12 @@ export function RagStudio() {
                   </h2>
                   <span className="hidden items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground sm:inline-flex">
                     <span className="size-1 rounded-full bg-emerald-600" />
-                    Live index
+                    Sample index
                   </span>
                 </div>
                 <p className="mt-1 text-[10px] text-muted-foreground">
                   {view === "query-lab"
-                    ? "Run a question through the production retrieval pipeline."
+                    ? "Run a question through the simulated retrieval pipeline."
                     : view === "evaluation"
                       ? "Track retrieval and answer quality against curated questions."
                       : "Prioritize improvements against observed quality gaps."}
@@ -963,7 +963,7 @@ export function RagStudio() {
                       <div>
                         <h2 className="text-[12px] font-semibold">Pipeline</h2>
                         <p className="mt-0.5 text-[9px] text-muted-foreground">
-                          Production · hybrid-v2
+                          Sample · hybrid-v2
                         </p>
                       </div>
                       <Button
