@@ -12,6 +12,7 @@ import {
   ChevronDown,
   CircleHelp,
   Clock3,
+  Code2,
   Command,
   Database,
   FileText,
@@ -44,8 +45,81 @@ import {
   type PipelineStage,
 } from "@/lib/rag-studio-data";
 import { runRagQuery } from "@/lib/rag-query.functions";
+import { ApiGeneratorView } from "@/components/api-generator";
+import {
+  AccessPoliciesView,
+  DocsView,
+  DocumentsView,
+  IndexHealthView,
+  SettingsView,
+  TracesView,
+} from "@/components/rag-studio-ops";
+import type { CorpusDocument } from "@/lib/rag-studio-ops-data";
 
-type View = "query-lab" | "evaluation" | "roadmap";
+type View =
+  | "query-lab"
+  | "evaluation"
+  | "roadmap"
+  | "api-generator"
+  | "documents"
+  | "index-health"
+  | "access"
+  | "traces"
+  | "settings"
+  | "docs";
+
+const viewMeta: Record<View, { label: string; title: string; intro: string }> = {
+  "query-lab": {
+    label: "Query lab",
+    title: "Query lab",
+    intro: "Run a question through the simulated retrieval pipeline.",
+  },
+  evaluation: {
+    label: "Evaluations",
+    title: "Evaluation runs",
+    intro: "Track retrieval and answer quality against curated questions.",
+  },
+  roadmap: {
+    label: "Quality roadmap",
+    title: "Quality roadmap",
+    intro: "Prioritize improvements against observed quality gaps.",
+  },
+  "api-generator": {
+    label: "API generator",
+    title: "API generator",
+    intro: "Turn a Swagger / OpenAPI document into typed client or server code.",
+  },
+  documents: {
+    label: "Documents",
+    title: "Documents",
+    intro: "Upload documents and review connectors and the corpus.",
+  },
+  "index-health": {
+    label: "Index health",
+    title: "Index health",
+    intro: "Versions, encoders, workers, cache and drift.",
+  },
+  access: {
+    label: "Access policies",
+    title: "Access policies",
+    intro: "ACL groups, guard layers and red-team results.",
+  },
+  traces: {
+    label: "Traces",
+    title: "Traces",
+    intro: "Per-request routing, faithfulness, tokens and cost.",
+  },
+  settings: {
+    label: "Settings",
+    title: "Pipeline settings",
+    intro: "Retrieval, freshness, cost and identity configuration.",
+  },
+  docs: {
+    label: "Docs",
+    title: "Architecture docs",
+    intro: "The two-lane reference architecture and milestone 3 scope.",
+  },
+};
 
 const starterQuestions = [
   "How long do you retain customer data after a contract ends?",
@@ -610,6 +684,11 @@ export function RagStudio() {
   const [selectedStage, setSelectedStage] = useState("gate");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const executeQuery = useServerFn(runRagQuery);
+  const [uploads, setUploads] = useState<CorpusDocument[]>([]);
+  const go = (next: View) => {
+    setView(next);
+    setSidebarOpen(false);
+  };
 
   const runQuery = async (value: string) => {
     const nextQuery = value.trim();
@@ -632,8 +711,7 @@ export function RagStudio() {
     }
   };
 
-  const activeTabLabel =
-    view === "query-lab" ? "Query lab" : view === "evaluation" ? "Evaluation" : "Roadmap";
+  const activeTabLabel = viewMeta[view].label;
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -709,10 +787,13 @@ export function RagStudio() {
                 label="Quality roadmap"
                 icon={GitBranch}
                 active={view === "roadmap"}
-                onClick={() => {
-                  setView("roadmap");
-                  setSidebarOpen(false);
-                }}
+                onClick={() => go("roadmap")}
+              />
+              <NavButton
+                label="API generator"
+                icon={Code2}
+                active={view === "api-generator"}
+                onClick={() => go("api-generator")}
               />
             </div>
           </div>
@@ -723,19 +804,22 @@ export function RagStudio() {
             <div className="space-y-0.5">
               <NavButton
                 label="Documents"
+                active={view === "documents"}
                 icon={FileText}
-                onClick={() => setSidebarOpen(false)}
-                count="1.2k"
+                onClick={() => go("documents")}
+                count={String(1248 + uploads.length)}
               />
               <NavButton
                 label="Index health"
+                active={view === "index-health"}
                 icon={Database}
-                onClick={() => setSidebarOpen(false)}
+                onClick={() => go("index-health")}
               />
               <NavButton
                 label="Access policies"
+                active={view === "access"}
                 icon={LockKeyhole}
-                onClick={() => setSidebarOpen(false)}
+                onClick={() => go("access")}
               />
             </div>
           </div>
@@ -746,11 +830,17 @@ export function RagStudio() {
             <div className="space-y-0.5">
               <NavButton
                 label="Traces"
+                active={view === "traces"}
                 icon={Activity}
-                onClick={() => setSidebarOpen(false)}
+                onClick={() => go("traces")}
                 count="12"
               />
-              <NavButton label="Settings" icon={Settings2} onClick={() => setSidebarOpen(false)} />
+              <NavButton
+                label="Settings"
+                icon={Settings2}
+                active={view === "settings"}
+                onClick={() => go("settings")}
+              />
             </div>
           </div>
         </nav>
@@ -783,7 +873,13 @@ export function RagStudio() {
               <PanelLeftOpen className="size-4" />
             </Button>
             <div className="hidden items-center gap-2 text-[11px] text-muted-foreground sm:flex">
-              <span>Northstar AI</span>
+              <button
+                type="button"
+                className="hover:text-foreground"
+                onClick={() => go("query-lab")}
+              >
+                Northstar AI
+              </button>
               <span className="text-border">/</span>
               <span className="text-foreground">{activeTabLabel}</span>
             </div>
@@ -799,11 +895,18 @@ export function RagStudio() {
               variant="outline"
               size="sm"
               className="hidden h-8 gap-1.5 px-2.5 text-[10px] sm:inline-flex"
+              onClick={() => go("docs")}
             >
               <BookOpen className="size-3.5" />
               Docs
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Help" className="size-8">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Help"
+              className="size-8"
+              onClick={() => go("docs")}
+            >
               <CircleHelp className="size-4" />
             </Button>
             <span className="ml-1 flex size-7 items-center justify-center rounded-full bg-primary/10 text-[9px] font-semibold text-primary">
@@ -829,12 +932,22 @@ export function RagStudio() {
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2.5 text-[10px]">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 px-2.5 text-[10px]"
+                onClick={() => go("documents")}
+              >
                 <Upload className="size-3.5" />
                 <span className="hidden sm:inline">Add documents</span>
                 <span className="sm:hidden">Add</span>
               </Button>
-              <Button variant="default" size="sm" className="h-8 gap-1.5 px-2.5 text-[10px]">
+              <Button
+                variant="default"
+                size="sm"
+                className="h-8 gap-1.5 px-2.5 text-[10px]"
+                onClick={() => go("settings")}
+              >
                 <Workflow className="size-3.5" />
                 <span className="hidden sm:inline">Pipeline settings</span>
                 <span className="sm:hidden">Settings</span>
@@ -855,25 +968,13 @@ export function RagStudio() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-[14px] font-semibold">
-                    {view === "query-lab"
-                      ? "Query lab"
-                      : view === "evaluation"
-                        ? "Evaluation runs"
-                        : "Quality roadmap"}
-                  </h2>
+                  <h2 className="text-[14px] font-semibold">{viewMeta[view].title}</h2>
                   <span className="hidden items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground sm:inline-flex">
                     <span className="size-1 rounded-full bg-emerald-600" />
                     Sample index
                   </span>
                 </div>
-                <p className="mt-1 text-[10px] text-muted-foreground">
-                  {view === "query-lab"
-                    ? "Run a question through the simulated retrieval pipeline."
-                    : view === "evaluation"
-                      ? "Track retrieval and answer quality against curated questions."
-                      : "Prioritize improvements against observed quality gaps."}
-                </p>
+                <p className="mt-1 text-[10px] text-muted-foreground">{viewMeta[view].intro}</p>
               </div>
               {view === "query-lab" ? (
                 <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
@@ -1038,7 +1139,7 @@ export function RagStudio() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setView("evaluation")}
+                        onClick={() => go("evaluation")}
                         className="mt-3 inline-flex items-center gap-1 text-[9px] font-medium text-foreground hover:underline"
                       >
                         View all runs <ArrowRight className="size-3" />
@@ -1049,8 +1150,22 @@ export function RagStudio() {
               </>
             ) : view === "evaluation" ? (
               <EvaluationView />
-            ) : (
+            ) : view === "roadmap" ? (
               <RoadmapView />
+            ) : view === "api-generator" ? (
+              <ApiGeneratorView />
+            ) : view === "documents" ? (
+              <DocumentsView uploads={uploads} onUpload={(d) => setUploads((p) => [...d, ...p])} />
+            ) : view === "index-health" ? (
+              <IndexHealthView />
+            ) : view === "access" ? (
+              <AccessPoliciesView />
+            ) : view === "traces" ? (
+              <TracesView />
+            ) : view === "settings" ? (
+              <SettingsView />
+            ) : (
+              <DocsView />
             )}
           </section>
 

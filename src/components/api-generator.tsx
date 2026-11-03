@@ -100,7 +100,12 @@ export function ApiGeneratorView() {
             {fileName || "JSON or YAML, up to 200 KB"}
           </p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <Button size="sm" variant="outline" className="h-8 text-[10px]" onClick={() => fileRef.current?.click()}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 text-[10px]"
+              onClick={() => fileRef.current?.click()}
+            >
               Upload spec
             </Button>
             <Button
@@ -125,7 +130,9 @@ export function ApiGeneratorView() {
           />
         </div>
         <label className="block">
-          <span className="mb-1.5 block text-[10px] font-medium text-muted-foreground">Spec contents</span>
+          <span className="mb-1.5 block text-[10px] font-medium text-muted-foreground">
+            Spec contents
+          </span>
           <textarea
             value={spec}
             onChange={(e) => setSpec(e.target.value)}
@@ -149,7 +156,9 @@ export function ApiGeneratorView() {
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="mb-1.5 block text-[10px] font-medium text-muted-foreground">Language</span>
+            <span className="mb-1.5 block text-[10px] font-medium text-muted-foreground">
+              Language
+            </span>
             <select
               value={language}
               onChange={(e) => {
@@ -165,7 +174,9 @@ export function ApiGeneratorView() {
             </select>
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-[10px] font-medium text-muted-foreground">Framework</span>
+            <span className="mb-1.5 block text-[10px] font-medium text-muted-foreground">
+              Framework
+            </span>
             <select
               value={framework}
               onChange={(e) => setFramework(e.target.value)}
@@ -178,7 +189,11 @@ export function ApiGeneratorView() {
           </label>
         </div>
         <Button onClick={() => void run()} disabled={busy} className="h-9 gap-1.5 text-[11px]">
-          {busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
+          {busy ? (
+            <LoaderCircle className="size-3.5 animate-spin" />
+          ) : (
+            <Sparkles className="size-3.5" />
+          )}
           {busy ? "Generating…" : "Generate code"}
         </Button>
         {error ? (
@@ -202,7 +217,13 @@ export function ApiGeneratorView() {
             >
               <Copy className="size-3" /> Copy
             </Button>
-            <Button size="sm" variant="outline" disabled={!code} className="h-7 gap-1 px-2 text-[10px]" onClick={download}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!code}
+              className="h-7 gap-1 px-2 text-[10px]"
+              onClick={download}
+            >
               <Download className="size-3" /> Download
             </Button>
           </div>

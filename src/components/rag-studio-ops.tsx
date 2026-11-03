@@ -1,5 +1,7 @@
+import { useRef, useState } from "react";
 import {
   Activity,
+  Upload,
   Check,
   Database,
   FlaskConical,
@@ -28,7 +30,18 @@ import {
   recentTraces,
   settingGroups,
   workerFleet,
+  type CorpusDocument,
 } from "@/lib/rag-studio-ops-data";
+import { Button } from "@/components/ui/button";
+
+const allowedExt = ["pdf", "docx", "md", "txt", "html", "csv", "json"];
+function parsingFor(ext: string) {
+  if (ext === "pdf") return "PDF · columns and tables kept whole";
+  if (ext === "docx") return "DOCX · heading-path context";
+  if (ext === "html") return "HTML · header/footer removed";
+  if (ext === "csv" || ext === "json") return "Row groups repeat the header";
+  return "Text · parent-child chunks";
+}
 
 function SampleChip({ note }: { note: string }) {
   return (
@@ -48,10 +61,86 @@ function SectionHead({ title, intro }: { title: string; intro: string }) {
   );
 }
 
-export function DocumentsView() {
+export function DocumentsView({
+  uploads,
+  onUpload,
+}: {
+  uploads: CorpusDocument[];
+  onUpload: (docs: CorpusDocument[]) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState("");
+  const handleFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const accepted: CorpusDocument[] = [];
+    const rejected: string[] = [];
+    for (const file of Array.from(files)) {
+      const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+      if (!allowedExt.includes(ext) || file.size > 20 * 1024 * 1024) {
+        rejected.push(file.name);
+        continue;
+      }
+      accepted.push({
+        id: `UP-${String(Date.now() + accepted.length).slice(-5)}`,
+        name: file.name,
+        source: "Local folder",
+        acl: "everyone",
+        parsing: parsingFor(ext),
+        chunks: Math.max(1, Math.round(file.size / 1800)),
+        changed: "Just now",
+        status: "Staged",
+      });
+    }
+    if (accepted.length) onUpload(accepted);
+    setMessage(
+      [
+        accepted.length ? `${accepted.length} document(s) staged for indexing.` : "",
+        rejected.length ? `Skipped ${rejected.join(", ")} (unsupported type or over 20 MB).` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+    if (inputRef.current) inputRef.current.value = "";
+  };
+  const allDocs = [...uploads, ...corpusDocuments];
   return (
     <div className="space-y-5">
-      <SampleChip note="Connector state and corpus contents are demo fixtures." />
+      <SampleChip note="Uploads stay in this browser session; indexing is simulated." />
+      <section
+        className="border border-dashed border-border p-5 text-center"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          void handleFiles(e.dataTransfer.files);
+        }}
+      >
+        <Upload className="mx-auto size-5 text-muted-foreground" />
+        <p className="mt-2 text-[12px] font-medium text-foreground">Upload documents</p>
+        <p className="mt-1 text-[10px] text-muted-foreground">
+          Drag files here or browse · PDF, DOCX, MD, TXT, HTML, CSV, JSON · up to 20 MB each
+        </p>
+        <Button
+          size="sm"
+          className="mt-3 h-8 text-[10px]"
+          onClick={() => inputRef.current?.click()}
+        >
+          Browse files
+        </Button>
+        <input
+          ref={inputRef}
+          type="file"
+          multiple
+          aria-label="Upload documents"
+          accept={allowedExt.map((e) => `.${e}`).join(",")}
+          className="hidden"
+          onChange={(e) => void handleFiles(e.target.files)}
+        />
+        {message ? (
+          <p role="status" className="mt-3 text-[10px] text-foreground">
+            {message}
+          </p>
+        ) : null}
+      </section>
       <section>
         <SectionHead
           title="Connectors"
@@ -73,7 +162,9 @@ export function DocumentsView() {
               </div>
               <p className="mt-2 truncate text-[11px] font-medium text-foreground">{source.name}</p>
               <p className="mt-1 text-[10px] text-muted-foreground">{source.detail}</p>
-              <p className="mt-2 text-[9px] text-muted-foreground">{source.changes} since last ingest</p>
+              <p className="mt-2 text-[9px] text-muted-foreground">
+                {source.changes} since last ingest
+              </p>
             </article>
           ))}
         </div>
@@ -95,7 +186,10 @@ export function DocumentsView() {
         </div>
       </section>
       <section>
-        <SectionHead title="Sample corpus" intro="Parsing, ACL front matter and chunk counts per document." />
+        <SectionHead
+          title="Sample corpus"
+          intro="Parsing, ACL front matter and chunk counts per document."
+        />
         <div className="overflow-x-auto border-y border-border">
           <table className="w-full min-w-[680px] text-left text-[11px]">
             <thead>
@@ -110,7 +204,7 @@ export function DocumentsView() {
               </tr>
             </thead>
             <tbody>
-              {corpusDocuments.map((doc) => (
+              {allDocs.map((doc) => (
                 <tr key={doc.id} className="border-b border-border/70 last:border-0">
                   <td className="py-3">
                     <span className="font-medium text-foreground">{doc.name}</span>
@@ -171,7 +265,10 @@ export function IndexHealthView() {
         </div>
       </section>
       <section>
-        <SectionHead title="Encoders" intro="Every retriever applies the ACL filter before results leave the index." />
+        <SectionHead
+          title="Encoders"
+          intro="Every retriever applies the ACL filter before results leave the index."
+        />
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {indexEncoders.map((encoder) => (
             <article key={encoder.name} className="border border-border p-3">
@@ -265,15 +362,23 @@ export function AccessPoliciesView() {
         </div>
       </section>
       <section>
-        <SectionHead title="Guard layers" intro="Defences run before, during and after generation." />
+        <SectionHead
+          title="Guard layers"
+          intro="Defences run before, during and after generation."
+        />
         <div className="border-y border-border">
           {guardLayers.map((layer) => (
-            <div key={layer.name} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border px-3.5 py-2.5 last:border-0">
+            <div
+              key={layer.name}
+              className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border px-3.5 py-2.5 last:border-0"
+            >
               <span className="inline-flex min-w-[150px] items-center gap-1.5 text-[11px] font-medium text-foreground">
                 <ShieldCheck className="size-3.5 text-muted-foreground" />
                 {layer.name}
               </span>
-              <span className="min-w-0 flex-1 text-[10px] text-muted-foreground">{layer.detail}</span>
+              <span className="min-w-0 flex-1 text-[10px] text-muted-foreground">
+                {layer.detail}
+              </span>
             </div>
           ))}
         </div>
@@ -371,12 +476,17 @@ export function SettingsView() {
             </div>
             <div className="mt-3 space-y-3">
               {group.rows.map((row) => (
-                <div key={row.label} className="border-t border-border pt-2.5 first:border-0 first:pt-0">
+                <div
+                  key={row.label}
+                  className="border-t border-border pt-2.5 first:border-0 first:pt-0"
+                >
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-[10px] text-muted-foreground">{row.label}</span>
                     <span className="text-[11px] font-medium text-foreground">{row.value}</span>
                   </div>
-                  <p className="mt-1 text-[9px] leading-relaxed text-muted-foreground">{row.note}</p>
+                  <p className="mt-1 text-[9px] leading-relaxed text-muted-foreground">
+                    {row.note}
+                  </p>
                 </div>
               ))}
             </div>
@@ -413,7 +523,9 @@ export function DocsView() {
                       {index + 1}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[11px] font-medium text-foreground">{step.step}</span>
+                      <span className="block text-[11px] font-medium text-foreground">
+                        {step.step}
+                      </span>
                       <span className="mt-0.5 block text-[10px] text-muted-foreground">
                         {step.detail}
                       </span>
@@ -440,7 +552,9 @@ export function DocsView() {
                 <Check className="size-3.5 text-emerald-700 dark:text-emerald-400" />
                 {item.area}
               </span>
-              <span className="min-w-0 flex-1 text-[10px] text-muted-foreground">{item.detail}</span>
+              <span className="min-w-0 flex-1 text-[10px] text-muted-foreground">
+                {item.detail}
+              </span>
             </div>
           ))}
         </div>
@@ -452,10 +566,10 @@ export function DocsView() {
             Verified vs. not verified
           </div>
           <p className="mt-1.5 text-[10px] leading-relaxed text-muted-foreground">
-            The offline suite proves the structural defences (guards, ACL filter, quarantine, context
-            escaping). It cannot prove a real model resists injection — that needs a live run. Anything
-            with a real model in the loop (prompt quality, critic thresholds, SQL generation, judge
-            scores, OCR quality) stays unverified in this studio.
+            The offline suite proves the structural defences (guards, ACL filter, quarantine,
+            context escaping). It cannot prove a real model resists injection — that needs a live
+            run. Anything with a real model in the loop (prompt quality, critic thresholds, SQL
+            generation, judge scores, OCR quality) stays unverified in this studio.
           </p>
         </div>
       </section>

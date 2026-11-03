@@ -34,8 +34,10 @@ export const generateApiCode = createServerFn({ method: "POST" })
           stream: true,
         }),
       });
-      if (res.status === 429) return { code: "", error: "Too many requests — try again in a minute." };
-      if (res.status === 402) return { code: "", error: "AI credits are used up for this workspace." };
+      if (res.status === 429)
+        return { code: "", error: "Too many requests — try again in a minute." };
+      if (res.status === 402)
+        return { code: "", error: "AI credits are used up for this workspace." };
       if (!res.ok || !res.body) {
         console.error("api generation failed", res.status, await res.text());
         return { code: "", error: "Code generation failed. Please try again." };
@@ -65,7 +67,9 @@ export const generateApiCode = createServerFn({ method: "POST" })
       }
       const match = raw.match(/```[\w#+-]*\n([\s\S]*?)```/);
       const code = (match?.[1] ?? raw).trim();
-      return code ? { code, error: "" } : { code: "", error: "No code was returned. Please try again." };
+      return code
+        ? { code, error: "" }
+        : { code: "", error: "No code was returned. Please try again." };
     } catch (error) {
       console.error("api generation error", error);
       return { code: "", error: "Code generation failed. Please try again." };

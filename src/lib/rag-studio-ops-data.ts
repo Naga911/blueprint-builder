@@ -140,7 +140,11 @@ export const indexEncoders = [
   { name: "BM25", detail: "Exact keyword matching", state: "Active" },
   { name: "SPLADE", detail: "Learned sparse expansion", state: "Active" },
   { name: "ColBERT", detail: "Token-level late interaction", state: "Active" },
-  { name: "Knowledge graph", detail: "Entities · relations · community summaries", state: "Active" },
+  {
+    name: "Knowledge graph",
+    detail: "Entities · relations · community summaries",
+    state: "Active",
+  },
 ];
 
 export const workerFleet = [
@@ -158,14 +162,27 @@ export const cacheStatus = {
 export const driftStatus = {
   lastCheck: "Today, 08:00",
   result: "No source changes · active index still scores 96.4%",
-  policy: "Drift-triggered re-index stages, scores against the golden set, then activates or discards",
+  policy:
+    "Drift-triggered re-index stages, scores against the golden set, then activates or discards",
 };
 
 export const aclGroups = [
-  { group: "finance", docs: 18, rule: "ACL filter runs inside every retriever, including SQL and web" },
+  {
+    group: "finance",
+    docs: 18,
+    rule: "ACL filter runs inside every retriever, including SQL and web",
+  },
   { group: "legal", docs: 12, rule: "Denied tables fail even inside subqueries and joins" },
-  { group: "engineering", docs: 64, rule: "Groups come from the verified token, never from the request body" },
-  { group: "operations", docs: 27, rule: "Graph retrieval is filtered per ACL group at query time" },
+  {
+    group: "engineering",
+    docs: 64,
+    rule: "Groups come from the verified token, never from the request body",
+  },
+  {
+    group: "operations",
+    docs: 27,
+    rule: "Graph retrieval is filtered per ACL group at query time",
+  },
   { group: "everyone", docs: 145, rule: "Default scope for documents without a restrictive rule" },
 ];
 
@@ -322,7 +339,10 @@ export const settingGroups = [
 ];
 
 export const laneA = [
-  { step: "Connect & change capture", detail: "Folders, allow-listed URLs, JSON APIs · content-hash diff" },
+  {
+    step: "Connect & change capture",
+    detail: "Folders, allow-listed URLs, JSON APIs · content-hash diff",
+  },
   { step: "Parse", detail: "PDF tables and columns, DOCX, HTML, CSV, OCR scans, vision fallback" },
   { step: "Chunk & enrich", detail: "Parent-child · heading-path context · tables kept whole" },
   { step: "Knowledge graph", detail: "Entity and relation extraction · communities · summaries" },
@@ -333,11 +353,23 @@ export const laneA = [
 
 export const laneB = [
   { step: "Guard & cache", detail: "PII redaction, injection screen, exact plus semantic cache" },
-  { step: "Router & planner", detail: "Fast path vs. decompose, HyDE, tool choice, budgeted replan" },
+  {
+    step: "Router & planner",
+    detail: "Fast path vs. decompose, HyDE, tool choice, budgeted replan",
+  },
   { step: "Retrieve as tools", detail: "BM25 + dense + graph (RRF), SQL, web — all ACL-filtered" },
-  { step: "Quarantine & rerank", detail: "Injection filter on chunk and parent, cross-encoder, MMR" },
-  { step: "Critic & grader", detail: "Relevance and completeness, replan within budget, fails closed" },
-  { step: "Generate & verify", detail: "Cited draft, per-claim check, repair, abstain, output guard" },
+  {
+    step: "Quarantine & rerank",
+    detail: "Injection filter on chunk and parent, cross-encoder, MMR",
+  },
+  {
+    step: "Critic & grader",
+    detail: "Relevance and completeness, replan within budget, fails closed",
+  },
+  {
+    step: "Generate & verify",
+    detail: "Cited draft, per-claim check, repair, abstain, output guard",
+  },
   { step: "Observe (async)", detail: "OTel spans, judge metrics, RAGAS export, cost per request" },
 ];
 
@@ -348,9 +380,15 @@ export const milestoneStatus = [
   },
   { area: "Parsing", detail: "PDF tables, DOCX, HTML, CSV, OCR scans, vision-model fallback" },
   { area: "Late chunking · SPLADE · ColBERT", detail: "Extra encoders alongside dense and BM25" },
-  { area: "Graph global search", detail: "Per-community summaries with a global tool per ACL group" },
+  {
+    area: "Graph global search",
+    detail: "Per-community summaries with a global tool per ACL group",
+  },
   { area: "Semantic cache", detail: "Conservative similarity hits, scoped by ACL and version" },
   { area: "Drift-triggered re-index", detail: "Stage → golden-set gate → activate or discard" },
-  { area: "OTel & RAGAS export", detail: "Spans with an exporter, judge metrics, RAGAS dataset export" },
+  {
+    area: "OTel & RAGAS export",
+    detail: "Spans with an exporter, judge metrics, RAGAS dataset export",
+  },
   { area: "Red-team CI", detail: "38-case offline attack suite with mutation tests" },
 ];

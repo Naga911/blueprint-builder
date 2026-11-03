@@ -10,7 +10,13 @@ export const generatorLanguages = [
 ] as const;
 
 export const generatorFrameworks: Record<(typeof generatorLanguages)[number], string[]> = {
-  TypeScript: ["Fetch client", "Axios client", "Express server", "NestJS server", "TanStack Query hooks"],
+  TypeScript: [
+    "Fetch client",
+    "Axios client",
+    "Express server",
+    "NestJS server",
+    "TanStack Query hooks",
+  ],
   JavaScript: ["Fetch client", "Axios client", "Express server"],
   Python: ["httpx client", "requests client", "FastAPI server"],
   Go: ["net/http client", "Gin server"],
