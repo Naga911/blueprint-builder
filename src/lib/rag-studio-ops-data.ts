@@ -9,6 +9,36 @@ export type CorpusDocument = {
   status: "Indexed" | "Staged";
 };
 
+export async function describeUploadedFile(file: File): Promise<CorpusDocument> {
+  const bytes = await file.arrayBuffer();
+  const details = new TextEncoder().encode(`${file.name}\u0000${file.type}\u0000${file.size}\u0000`);
+  const combined = new Uint8Array(details.length + bytes.byteLength);
+  combined.set(details);
+  combined.set(new Uint8Array(bytes), details.length);
+  const digest = await crypto.subtle.digest("SHA-256", combined);
+  const shortHash = Array.from(new Uint8Array(digest).slice(0, 6), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "file";
+  const parsing: Record<string, string> = {
+    pdf: "PDF · headings, columns and tables",
+    docx: "DOCX · heading-path context",
+    html: "HTML · header/footer removal",
+    csv: "CSV · row groups repeat the header",
+    md: "Markdown · parent-child chunks",
+    txt: "Text · parent-child chunks",
+    json: "JSON · structured records",
+  };
+  return {
+    id: `DOC-${shortHash.toUpperCase()}`,
+    name: file.name,
+    source: "Local folder",
+    acl: "everyone · demo default",
+    parsing: parsing[extension] ?? `${extension.toUpperCase()} · staged for parsing`,
+    chunks: Math.max(1, Math.ceil(file.size / 1600)),
+    changed: "Just now",
+    status: "Staged",
+  };
+}
+
 export const connectorSources = [
   {
     name: "data/docs",
@@ -156,9 +186,11 @@ export const cacheStatus = {
 };
 
 export const driftStatus = {
-  lastCheck: "Today, 08:00",
-  result: "No source changes · active index still scores 96.4%",
-  policy: "Drift-triggered re-index stages, scores against the golden set, then activates or discards",
+  lastCheck: "Live document updates · event queue",
+  result: "Stable chunk IDs · SHA-256 of content + metadata",
+  policy: "Upsert changed chunks, insert new ones and delete removed chunks; reuse unchanged vectors",
+  cache: "Answer caches are scoped to document/chunk versions and invalidated when content changes",
+  event: "Webhook / CDC → queue → incremental embedding (not a nightly rebuild)",
 };
 
 export const aclGroups = [
