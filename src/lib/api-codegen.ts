@@ -1,3 +1,5 @@
+import { parse as parseYaml } from "yaml";
+
 export type CodegenLanguage = "typescript" | "python" | "go";
 
 export type ApiOperation = {
@@ -34,23 +36,37 @@ export function parseSpec(text: string): ParsedSpec {
   try {
     doc = JSON.parse(text);
   } catch {
-    throw new Error("The file is not valid JSON. Upload an OpenAPI or Swagger JSON document.");
+    try {
+      doc = parseYaml(text);
+    } catch {
+      throw new Error("The file is not valid JSON or YAML. Upload an OpenAPI or Swagger document.");
+    }
   }
   if (!doc || typeof doc !== "object") throw new Error("The document is empty.");
-  const spec = doc as Record<string, any>;
+  const spec = doc as Record<string, unknown>;
   if (!spec.openapi && !spec.swagger) {
     throw new Error("No 'openapi' or 'swagger' field found — this does not look like an API schema.");
   }
-  const paths = spec.paths && typeof spec.paths === "object" ? spec.paths : {};
+  const paths = spec.paths && typeof spec.paths === "object" ? spec.paths as Record<string, unknown> : {};
   const operations: ApiOperation[] = [];
-  for (const [path, item] of Object.entries<Record<string, any>>(paths)) {
+  for (const [path, rawItem] of Object.entries(paths)) {
+    if (!rawItem || typeof rawItem !== "object") continue;
+    const item = rawItem as Record<string, unknown>;
     for (const method of METHODS) {
-      const op = item?.[method];
-      if (!op) continue;
-      const params: any[] = [...(item.parameters ?? []), ...(op.parameters ?? [])];
+      const rawOp = item[method];
+      if (!rawOp || typeof rawOp !== "object") continue;
+      const op = rawOp as Record<string, unknown>;
+      const pathParameters = Array.isArray(item.parameters) ? item.parameters : [];
+      const operationParameters = Array.isArray(op.parameters) ? op.parameters : [];
+      const params = [...pathParameters, ...operationParameters].filter(
+        (parameter): parameter is Record<string, unknown> => Boolean(parameter) && typeof parameter === "object",
+      );
       const fromTemplate = [...path.matchAll(/\{([^}]+)\}/g)].map((m) => m[1] as string);
       const pathParams = Array.from(
-        new Set([...fromTemplate, ...params.filter((p) => p?.in === "path").map((p) => String(p.name))]),
+        new Set([
+          ...fromTemplate,
+          ...params.filter((p) => p.in === "path" && typeof p.name === "string").map((p) => String(p.name)),
+        ]),
       );
       operations.push({
         method: method.toUpperCase(),
@@ -61,17 +77,21 @@ export function parseSpec(text: string): ParsedSpec {
             : toIdentifier(method, path),
         summary: String(op.summary ?? op.description ?? "").split("\n")[0] ?? "",
         pathParams,
-        hasBody: Boolean(op.requestBody) || params.some((p) => p?.in === "body"),
+        hasBody: Boolean(op.requestBody) || params.some((p) => p.in === "body"),
       });
     }
   }
   if (operations.length === 0) throw new Error("The schema has no operations under 'paths'.");
   const server =
-    spec.servers?.[0]?.url ??
-    (spec.host ? `${spec.schemes?.[0] ?? "https"}://${spec.host}${spec.basePath ?? ""}` : "");
+    (Array.isArray(spec.servers) && typeof spec.servers[0] === "object" && spec.servers[0] !== null
+      ? (spec.servers[0] as Record<string, unknown>).url
+      : undefined) ??
+    (typeof spec.host === "string"
+      ? `${Array.isArray(spec.schemes) && typeof spec.schemes[0] === "string" ? spec.schemes[0] : "https"}://${spec.host}${typeof spec.basePath === "string" ? spec.basePath : ""}`
+      : "");
   return {
-    title: String(spec.info?.title ?? "API"),
-    version: String(spec.info?.version ?? "1.0.0"),
+    title: String((spec.info as Record<string, unknown> | undefined)?.title ?? "API"),
+    version: String((spec.info as Record<string, unknown> | undefined)?.version ?? "1.0.0"),
     baseUrl: String(server || "https://api.example.com"),
     operations,
   };
