@@ -9,3 +9,4 @@
 - [ ] Reflect the milestone 3 document (connectors, parsing, encoders, versions, guards, traces, cost) in those views.
 - [ ] Let users upload documents into the sample corpus.
 - [ ] Add an API generation panel: upload a Swagger/OpenAPI file, describe intent in plain language, pick a language (TypeScript, Python, Go), generate client code.
+- [ ] Add an index freshness view showing stable chunk IDs, content-and-metadata hashes, event-driven change capture, incremental upserts/deletes, version metadata and version-scoped cache invalidation.
