@@ -1,4 +1,10 @@
 import {
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
+import { toast } from "sonner";
+import {
   Activity,
   Check,
   Database,
@@ -28,7 +34,10 @@ import {
   recentTraces,
   settingGroups,
   workerFleet,
+  describeUploadedFile,
+  type CorpusDocument,
 } from "@/lib/rag-studio-ops-data";
+import { Button } from "@/components/ui/button";
 
 function SampleChip({ note }: { note: string }) {
   return (
@@ -48,10 +57,67 @@ function SectionHead({ title, intro }: { title: string; intro: string }) {
   );
 }
 
-export function DocumentsView() {
+export function DocumentsView({
+  documents,
+  onAddDocuments,
+}: {
+  documents: CorpusDocument[];
+  onAddDocuments: (files: File[]) => void;
+}) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const acceptFiles = async (files: FileList | File[]) => {
+    const accepted = Array.from(files).filter((file) => {
+      const ext = file.name.split(".").pop()?.toLowerCase();
+      return ext && ["pdf", "docx", "html", "htm", "csv", "md", "txt", "json"].includes(ext);
+    });
+    if (accepted.length !== files.length) {
+      toast.error("Some files were skipped. Supported types: PDF, DOCX, HTML, CSV, Markdown, text, and JSON.");
+    }
+    if (accepted.length > 0) onAddDocuments(accepted);
+  };
+
+  const onInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files) void acceptFiles(event.target.files);
+    event.target.value = "";
+  };
+
   return (
     <div className="space-y-5">
-      <SampleChip note="Connector state and corpus contents are demo fixtures." />
+      <SampleChip note="Uploads are staged in this browser only; files are not sent to a server or indexed." />
+      <section
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          void acceptFiles(event.dataTransfer.files);
+        }}
+        className={`border border-dashed p-5 text-center transition-colors ${dragging ? "border-primary bg-primary/5" : "border-border"}`}
+      >
+        <UploadCloud className="mx-auto size-5 text-muted-foreground" />
+        <h3 className="mt-2 text-[12px] font-semibold">Add documents to the sample corpus</h3>
+        <p className="mt-1 text-[10px] text-muted-foreground">Drop files here or choose from your device · PDF, DOCX, HTML, CSV, MD, TXT, JSON</p>
+        <input
+          ref={fileInput}
+          type="file"
+          multiple
+          accept=".pdf,.docx,.html,.htm,.csv,.md,.txt,.json"
+          className="sr-only"
+          onChange={onInputChange}
+          aria-label="Choose documents to upload"
+        />
+        <Button variant="outline" size="sm" className="mt-3 h-8 gap-1.5 text-[10px]" onClick={() => fileInput.current?.click()}>
+          <UploadCloud className="size-3.5" /> Choose files
+        </Button>
+        <p className="mt-2 text-[9px] text-muted-foreground">No document content leaves this page; no parsing or embedding is performed.</p>
+      </section>
       <section>
         <SectionHead
           title="Connectors"
@@ -95,7 +161,7 @@ export function DocumentsView() {
         </div>
       </section>
       <section>
-        <SectionHead title="Sample corpus" intro="Parsing, ACL front matter and chunk counts per document." />
+        <SectionHead title="Sample corpus" intro="Uploaded files appear as staged entries; parsing details are illustrative." />
         <div className="overflow-x-auto border-y border-border">
           <table className="w-full min-w-[680px] text-left text-[11px]">
             <thead>
@@ -110,7 +176,7 @@ export function DocumentsView() {
               </tr>
             </thead>
             <tbody>
-              {corpusDocuments.map((doc) => (
+              {documents.map((doc) => (
                 <tr key={doc.id} className="border-b border-border/70 last:border-0">
                   <td className="py-3">
                     <span className="font-medium text-foreground">{doc.name}</span>
